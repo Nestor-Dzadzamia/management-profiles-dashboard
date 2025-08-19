@@ -35,14 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start MinIO
+      - name: Start S3 mock (moto)
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin \
-            -e MINIO_ROOT_PASSWORD=minioadmin \
-            minio/minio server /data
+          nohup uvx --from "moto[server]" moto_server -H 0.0.0.0 -p 9000 > moto.log 2>&1 &
           for i in {1..30}; do
-            curl -sf http://localhost:9000/minio/health/live && break
+            curl -sf http://localhost:9000/moto-api/ > /dev/null && break
             sleep 1
           done
 
