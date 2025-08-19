@@ -35,18 +35,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start S3 mock (moto)
-        run: |
-          nohup uvx --from "moto[server]" moto_server -H 0.0.0.0 -p 9000 > moto.log 2>&1 &
-          for i in {1..30}; do
-            curl -sf http://localhost:9000/moto-api/ > /dev/null && break
-            sleep 1
-          done
-
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+
+      # minio/minio was removed from Docker Hub, so use moto's S3-compatible server for tests
+      - name: Start S3 mock (moto)
+        run: |
+          nohup uvx --from "moto[server]" moto_server -H 0.0.0.0 -p 9000 > moto.log 2>&1 &
+          for i in {1..60}; do
+            curl -sf http://localhost:9000/moto-api/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "moto failed to start"; cat moto.log; exit 1
 
       - name: Install dependencies
         run: uv sync --frozen
