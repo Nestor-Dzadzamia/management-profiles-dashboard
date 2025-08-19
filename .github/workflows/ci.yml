@@ -64,3 +64,9 @@ jobs:
 
       - name: Tests
         run: uv run pytest -v
+
+      # moto runs through uvx and holds uv's cache lock; stop it so the
+      # setup-uv cache cleanup at the end of the job doesn't hang and fail
+      - name: Stop S3 mock
+        if: always()
+        run: pkill -f moto_server || true
